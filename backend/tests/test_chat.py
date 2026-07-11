@@ -87,6 +87,20 @@ def test_chat_fallback_splits_party_values_separated_by_comma(monkeypatch):
     assert data["form_data"]["parties"][1]["companyName"] == "Beta LLC"
 
 
+def test_chat_fallback_party_shorthand_only_updates_company(monkeypatch):
+    monkeypatch.setattr(config, "OPENROUTER_API_KEY", "")
+
+    with TestClient(app) as client:
+        response = client.post("/api/chat", json=chat_payload("party 1: COMPANY A"))
+
+    assert response.status_code == 200
+    party = response.json()["form_data"]["parties"][0]
+    assert party["companyName"] == "COMPANY A"
+    assert party["signatoryName"] == ""
+    assert party["title"] == ""
+    assert party["noticeAddress"] == ""
+
+
 def test_chat_rejects_invalid_payload(monkeypatch):
     monkeypatch.setattr(config, "OPENROUTER_API_KEY", "")
 

@@ -119,7 +119,12 @@ def _updated_form_data(form_data: NdaFormData, message: str) -> NdaFormData:
 
 
 def _update_party(parties: list[PartyInfo], idx: int, message: str, labels: list[str]) -> None:
-    company = _extract_party_value(message, labels, ["company", "company name", "is"])
+    company = _extract_party_value(
+        message,
+        labels,
+        ["company", "company name"],
+        allow_shorthand=True,
+    )
     if company:
         parties[idx].companyName = company
 
@@ -136,15 +141,21 @@ def _update_party(parties: list[PartyInfo], idx: int, message: str, labels: list
         parties[idx].noticeAddress = notice
 
 
-def _extract_party_value(message: str, party_labels: list[str], value_labels: list[str]) -> str:
+def _extract_party_value(
+    message: str,
+    party_labels: list[str],
+    value_labels: list[str],
+    allow_shorthand: bool = False,
+) -> str:
     label_pattern = "|".join(re.escape(label) for label in party_labels)
     value_pattern = "|".join(re.escape(label) for label in value_labels)
     next_party = r"(?:party\s*[12]|first party|second party|other party|counterparty|my company)"
     boundary = rf"(?=,?\s+(?:and\s+)?{next_party}\b|[.;\n]|$)"
     patterns = [
         rf"(?:{label_pattern})\s+(?:{value_pattern})\s*(?:is|:)?\s*(.+?){boundary}",
-        rf"(?:{label_pattern})\s*(?:is|:)\s*(.+?){boundary}",
     ]
+    if allow_shorthand:
+        patterns.append(rf"(?:{label_pattern})\s*(?:is|:)\s*(.+?){boundary}")
     for pattern in patterns:
         match = re.search(pattern, message, flags=re.IGNORECASE)
         if match:

@@ -59,6 +59,43 @@ describe("AiChat", () => {
     expect(onFormDataChange).toHaveBeenCalledWith(nextFormData);
   });
 
+  it("sends the message when Enter is pressed", async () => {
+    const user = userEvent.setup();
+    const onFormDataChange = vi.fn();
+    mockedSendChatMessage.mockResolvedValue({
+      reply: "What is the effective date?",
+      form_data: defaultFormData,
+      is_complete: false,
+      missing_fields: ["effectiveDate"],
+    });
+
+    render(
+      <AiChat formData={defaultFormData} onFormDataChange={onFormDataChange} />
+    );
+
+    await user.type(screen.getByLabelText("Chat message"), "party 1: COMPANY A");
+    await user.keyboard("{Enter}");
+
+    expect(mockedSendChatMessage).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({ content: "party 1: COMPANY A" }),
+      ]),
+      defaultFormData
+    );
+  });
+
+  it("keeps a newline when Shift+Enter is pressed", async () => {
+    const user = userEvent.setup();
+    render(<AiChat formData={defaultFormData} onFormDataChange={vi.fn()} />);
+
+    await user.type(screen.getByLabelText("Chat message"), "Line 1");
+    await user.keyboard("{Shift>}{Enter}{/Shift}");
+    await user.type(screen.getByLabelText("Chat message"), "Line 2");
+
+    expect(screen.getByLabelText("Chat message")).toHaveValue("Line 1\nLine 2");
+    expect(mockedSendChatMessage).not.toHaveBeenCalled();
+  });
+
   it("shows an error when the chat request fails", async () => {
     const user = userEvent.setup();
     mockedSendChatMessage.mockRejectedValue(new Error("Service unavailable"));

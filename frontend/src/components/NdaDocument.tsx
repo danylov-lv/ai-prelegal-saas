@@ -93,6 +93,14 @@ const styles = StyleSheet.create({
     fontSize: 7,
     color: "#6b7280",
   },
+  sigValue: {
+    marginTop: 2,
+    minHeight: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "#d1d5db",
+    paddingBottom: 2,
+    fontSize: 9,
+  },
   footer: {
     position: "absolute",
     bottom: 30,
@@ -122,34 +130,24 @@ function CoverLabel({ children }: { children: React.ReactNode }) {
 export function NdaDocument({ nda }: Props) {
   const { coverFields, parties, standardTerms } = nda;
 
-  const partyCell = (p: typeof parties[0], isLast: boolean) => (
-    <View
-      style={isLast ? styles.tableCellLast : styles.tableCell}
-      key={isLast ? "last" : "first"}
-    >
-      <Text style={styles.tableCellLabel}>Signature</Text>
-      <View style={{ borderBottomWidth: 1, borderBottomColor: "#d1d5db", marginVertical: 8 }} />
-      <Text style={styles.tableCellLabel}>Print Name</Text>
-      <Text style={{ marginVertical: 2 }}>{p.signatoryName || ""}</Text>
-      <Text style={styles.tableCellLabel}>Title</Text>
-      <Text style={{ marginVertical: 2 }}>{p.title || ""}</Text>
-      <Text style={styles.tableCellLabel}>Company</Text>
-      <Text style={{ marginVertical: 2 }}>{p.companyName || ""}</Text>
-      <Text style={styles.tableCellLabel}>Notice Address</Text>
-      <Text style={{ marginVertical: 2, fontSize: 8 }}>{p.noticeAddress || ""}</Text>
-      <Text style={styles.tableCellLabel}>Date</Text>
-      <View style={{ borderBottomWidth: 1, borderBottomColor: "#d1d5db", marginVertical: 8 }} />
+  const sigRows: {
+    label: string;
+    value: (p: typeof parties[0]) => string;
+  }[] = [
+    { label: "Signature", value: () => "" },
+    { label: "Print Name", value: (p) => p.signatoryName || "" },
+    { label: "Title", value: (p) => p.title || "" },
+    { label: "Company", value: (p) => p.companyName || "" },
+    { label: "Notice Address", value: (p) => p.noticeAddress || "" },
+    { label: "Date", value: () => "" },
+  ];
+
+  const sigCell = (p: typeof parties[0], row: (typeof sigRows)[number], isLast: boolean) => (
+    <View style={isLast ? styles.tableCellLast : styles.tableCell}>
+      <Text style={styles.tableCellLabel}>{row.label}</Text>
+      <Text style={styles.sigValue}>{row.value(p)}</Text>
     </View>
   );
-
-  const sigRows = [
-    "Signature",
-    "Print Name",
-    "Title",
-    "Company",
-    "Notice Address",
-    "Date",
-  ];
 
   return (
     <Document>
@@ -209,10 +207,10 @@ export function NdaDocument({ nda }: Props) {
             </Text>
             <Text style={[styles.tableCellLast, styles.bold]}>PARTY 2</Text>
           </View>
-          {sigRows.map((label) => (
-            <View style={styles.tableRow} key={label}>
-              {partyCell(parties[0], false)}
-              {partyCell(parties[1], true)}
+          {sigRows.map((row) => (
+            <View style={styles.tableRow} key={row.label}>
+              {sigCell(parties[0], row, false)}
+              {sigCell(parties[1], row, true)}
             </View>
           ))}
         </View>

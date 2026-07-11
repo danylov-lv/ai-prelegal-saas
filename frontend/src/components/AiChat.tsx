@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, KeyboardEvent, useState } from "react";
+import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { sendChatMessage } from "@/lib/chat-api";
 import type { ChatMessage, FormData } from "@/lib/types";
 
@@ -50,6 +50,45 @@ export default function AiChat({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [suggestion, setSuggestion] = useState<string | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const primedRef = useRef(false);
+
+  // Keep focus in the input after the assistant responds.
+  useEffect(() => {
+    if (!loading) {
+      textareaRef.current?.focus();
+    }
+  }, [loading]);
+
+  // Once a document type is chosen, ask the backend for the first question so
+  // the opening turn names the field it wants (works for both the fallback and
+  // OpenRouter paths). The component remounts on type switch, resetting this.
+  useEffect(() => {
+    if (!documentType || primedRef.current) {
+      return;
+    }
+    primedRef.current = true;
+    let cancelled = false;
+    setLoading(true);
+    sendChatMessage([initialMessageFor(documentName)], documentType, {})
+      .then((response) => {
+        if (!cancelled) {
+          setMessages((prev) => [
+            ...prev,
+            { role: "assistant", content: response.reply },
+          ]);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [documentType, documentName]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key !== "Enter" || event.shiftKey) {
@@ -149,6 +188,7 @@ export default function AiChat({
         </label>
         <textarea
           id="chat-message"
+          ref={textareaRef}
           value={input}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={handleKeyDown}

@@ -23,9 +23,22 @@ function renderChat(overrides = {}) {
   return props;
 }
 
+function primeResponse(reply: string) {
+  return {
+    reply,
+    document_type: "ai-addendum",
+    form_data: {},
+    is_complete: false,
+    missing_fields: ["coverpage.customer"],
+    suggested_document_type: null,
+  };
+}
+
 describe("AiChat", () => {
   beforeEach(() => {
     mockedSendChatMessage.mockReset();
+    // Default resolution for the on-mount priming request.
+    mockedSendChatMessage.mockResolvedValue(primeResponse("What is the Customer?"));
   });
 
   it("shows a document-specific initial message", () => {
@@ -35,17 +48,32 @@ describe("AiChat", () => {
     ).toBeInTheDocument();
   });
 
+  it("asks the first field question on mount", async () => {
+    renderChat();
+    expect(
+      await screen.findByText("What is the Customer?")
+    ).toBeInTheDocument();
+    expect(mockedSendChatMessage).toHaveBeenCalledWith(
+      expect.any(Array),
+      "ai-addendum",
+      {}
+    );
+  });
+
   it("shows a generic prompt before a document is chosen", () => {
     renderChat({ documentType: null, documentName: null });
     expect(
       screen.getByText(/Which legal document would you like to create/i)
     ).toBeInTheDocument();
+    expect(mockedSendChatMessage).not.toHaveBeenCalled();
   });
 
   it("sends a message with document_type and renders the assistant reply", async () => {
     const user = userEvent.setup();
     const onFormDataChange = vi.fn();
-    mockedSendChatMessage.mockResolvedValue({
+    mockedSendChatMessage.mockReset();
+    mockedSendChatMessage.mockResolvedValueOnce(primeResponse("What is the Customer?"));
+    mockedSendChatMessage.mockResolvedValueOnce({
       reply: "Got it. What is the Provider?",
       document_type: "ai-addendum",
       form_data: { "coverpage.customer": "Acme" },
@@ -55,6 +83,7 @@ describe("AiChat", () => {
     });
 
     renderChat({ onFormDataChange });
+    await screen.findByText("What is the Customer?");
 
     await user.type(screen.getByLabelText("Chat message"), "Customer is Acme");
     await user.click(screen.getByRole("button", { name: /send/i }));
@@ -99,7 +128,8 @@ describe("AiChat", () => {
 
   it("keeps a newline when Shift+Enter is pressed", async () => {
     const user = userEvent.setup();
-    renderChat();
+    // No document type -> no priming request, so the input starts idle.
+    renderChat({ documentType: null, documentName: null });
 
     await user.type(screen.getByLabelText("Chat message"), "Line 1");
     await user.keyboard("{Shift>}{Enter}{/Shift}");
@@ -111,9 +141,12 @@ describe("AiChat", () => {
 
   it("shows an error when the chat request fails", async () => {
     const user = userEvent.setup();
-    mockedSendChatMessage.mockRejectedValue(new Error("Service unavailable"));
+    mockedSendChatMessage.mockReset();
+    mockedSendChatMessage.mockResolvedValueOnce(primeResponse("What is the Customer?"));
+    mockedSendChatMessage.mockRejectedValueOnce(new Error("Service unavailable"));
 
     renderChat();
+    await screen.findByText("What is the Customer?");
 
     await user.type(screen.getByLabelText("Chat message"), "Hello");
     await user.click(screen.getByRole("button", { name: /send/i }));
@@ -125,7 +158,7 @@ describe("AiChat", () => {
   });
 
   it("disables send while the input is empty", () => {
-    renderChat();
+    renderChat({ documentType: null, documentName: null });
     expect(screen.getByRole("button", { name: /send/i })).toBeDisabled();
   });
 });

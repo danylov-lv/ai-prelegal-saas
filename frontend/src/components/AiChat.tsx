@@ -189,11 +189,12 @@ export default function AiChat({
         <textarea
           id="chat-message"
           ref={textareaRef}
+          rows={1}
           value={input}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="Describe the document you need, or answer the assistant's questions..."
-          className="min-h-20 flex-1 resize-none rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2"
+          className="flex-1 resize-none rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2"
           style={{ "--tw-ring-color": "#209dd7" } as React.CSSProperties}
           disabled={loading}
         />

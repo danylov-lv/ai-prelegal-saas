@@ -45,6 +45,24 @@ describe("sendChatMessage", () => {
     expect(result).toEqual(responseBody);
   });
 
+  it("sends only the most recent messages for long conversations", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({}),
+    });
+    const messages = Array.from({ length: 50 }, (_, i) => ({
+      role: i % 2 === 0 ? ("user" as const) : ("assistant" as const),
+      content: `message ${i}`,
+    }));
+
+    await sendChatMessage(messages, "csa", {});
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.messages).toHaveLength(20);
+    expect(body.messages[0].content).toBe("message 30");
+    expect(body.messages[19].content).toBe("message 49");
+  });
+
   it("throws a friendly error when the response is not ok", async () => {
     fetchMock.mockResolvedValue({ ok: false });
 

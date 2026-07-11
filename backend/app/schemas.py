@@ -15,7 +15,7 @@ class ChatMessage(BaseModel):
 class ChatRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    messages: list[ChatMessage] = Field(min_length=1, max_length=40)
+    messages: list[ChatMessage] = Field(min_length=1, max_length=200)
     document_type: str | None = None
     form_data: dict[str, str] = Field(default_factory=dict)
 

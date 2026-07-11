@@ -1,0 +1,19 @@
+# Node
+frontend/node_modules
+frontend/.next
+frontend/out
+
+# Python
+backend/.venv
+**/__pycache__
+*.pyc
+backend/*.db
+
+# Git / IDE
+.git
+.idea
+.vscode
+
+# Misc
+*.log
+.DS_Store

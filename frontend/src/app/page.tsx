@@ -1,15 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { defaultFormData, buildNda } from "@/lib/nda-content";
 import { downloadNdaPdf } from "@/lib/download";
+import { isSignedIn } from "@/lib/auth";
 import NdaForm from "@/components/NdaForm";
 import NdaPreview from "@/components/NdaPreview";
 import type { NdaFormData } from "@/lib/types";
 
 export default function Home() {
+  const router = useRouter();
+  const [authorized, setAuthorized] = useState(false);
   const [formData, setFormData] = useState<NdaFormData>(defaultFormData);
   const [downloading, setDownloading] = useState(false);
+
+  useEffect(() => {
+    if (isSignedIn()) {
+      setAuthorized(true);
+    } else {
+      router.replace("/login");
+    }
+  }, [router]);
 
   const nda = buildNda(formData);
 
@@ -22,6 +34,10 @@ export default function Home() {
     } finally {
       setDownloading(false);
     }
+  }
+
+  if (!authorized) {
+    return null;
   }
 
   return (

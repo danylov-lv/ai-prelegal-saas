@@ -43,3 +43,20 @@ export interface NdaDocument {
   parties: [PartyInfo, PartyInfo];
   standardTerms: NdaSection[];
 }
+
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface ChatRequest {
+  messages: ChatMessage[];
+  form_data: NdaFormData;
+}
+
+export interface ChatResponse {
+  reply: string;
+  form_data: NdaFormData;
+  is_complete: boolean;
+  missing_fields: string[];
+}

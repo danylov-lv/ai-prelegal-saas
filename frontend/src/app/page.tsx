@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { defaultFormData, buildNda } from "@/lib/nda-content";
 import { downloadNdaPdf } from "@/lib/download";
 import { isSignedIn } from "@/lib/auth";
-import NdaForm from "@/components/NdaForm";
+import AiChat from "@/components/AiChat";
 import NdaPreview from "@/components/NdaPreview";
 import type { NdaFormData } from "@/lib/types";
 
@@ -56,7 +56,7 @@ export default function Home() {
       <main className="max-w-7xl mx-auto p-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm no-print">
-            <NdaForm data={formData} onChange={setFormData} />
+            <AiChat formData={formData} onFormDataChange={setFormData} />
           </div>
 
           <div className="flex flex-col gap-3">

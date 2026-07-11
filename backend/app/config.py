@@ -15,3 +15,14 @@ STATIC_DIR = Path(os.environ.get("FRONTEND_DIST", BACKEND_DIR / "static"))
 # SQLite database file. Recreated from scratch on every application start
 # so each container run begins with a clean database (see database.py).
 DATABASE_PATH = Path(os.environ.get("DATABASE_PATH", BACKEND_DIR / "prelegal.db"))
+
+OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
+OPENROUTER_MODEL = os.environ.get(
+    "OPENROUTER_MODEL",
+    "openrouter/openai/gpt-oss-120b",
+)
+OPENROUTER_BASE_URL = os.environ.get(
+    "OPENROUTER_BASE_URL",
+    "https://openrouter.ai/api/v1",
+)
+OPENROUTER_TIMEOUT_SECONDS = float(os.environ.get("OPENROUTER_TIMEOUT_SECONDS", "30"))

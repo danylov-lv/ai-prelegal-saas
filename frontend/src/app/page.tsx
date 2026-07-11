@@ -1,19 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { defaultFormData, buildNda } from "@/lib/nda-content";
-import { downloadNdaPdf } from "@/lib/download";
 import { isSignedIn } from "@/lib/auth";
+import { fetchCatalog, fetchRenderedDoc } from "@/lib/catalog-api";
+import { downloadDocumentPdf } from "@/lib/download";
 import AiChat from "@/components/AiChat";
-import NdaPreview from "@/components/NdaPreview";
-import type { NdaFormData } from "@/lib/types";
+import CatalogPicker from "@/components/CatalogPicker";
+import DocumentPreview from "@/components/DocumentPreview";
+import type { CatalogEntry, FormData, RenderedDoc } from "@/lib/types";
 
 export default function Home() {
   const router = useRouter();
   const [authorized, setAuthorized] = useState(false);
-  const [formData, setFormData] = useState<NdaFormData>(defaultFormData);
+  const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
+  const [documentType, setDocumentType] = useState<string | null>(null);
+  const [formData, setFormData] = useState<FormData>({});
+  const [rendered, setRendered] = useState<RenderedDoc | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const renderSeq = useRef(0);
 
   useEffect(() => {
     if (isSignedIn()) {
@@ -23,12 +28,39 @@ export default function Home() {
     }
   }, [router]);
 
-  const nda = buildNda(formData);
+  useEffect(() => {
+    fetchCatalog().then(setCatalog).catch(() => setCatalog([]));
+  }, []);
+
+  useEffect(() => {
+    if (!documentType) {
+      setRendered(null);
+      return;
+    }
+    const seq = ++renderSeq.current;
+    const timer = setTimeout(() => {
+      fetchRenderedDoc(documentType, formData)
+        .then((doc) => {
+          if (seq === renderSeq.current) setRendered(doc);
+        })
+        .catch(() => {});
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [documentType, formData]);
+
+  const selectDocument = useCallback((slug: string) => {
+    setDocumentType(slug);
+    setFormData({});
+  }, []);
+
+  const documentName =
+    catalog.find((entry) => entry.slug === documentType)?.name ?? null;
 
   async function handleDownload() {
+    if (!rendered || !documentName) return;
     setDownloading(true);
     try {
-      await downloadNdaPdf(formData);
+      await downloadDocumentPdf(rendered, documentName);
     } catch (err) {
       console.error("PDF download failed:", err);
     } finally {
@@ -43,85 +75,81 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="bg-white border-b border-gray-200 px-6 py-4 no-print">
-        <div className="max-w-7xl mx-auto">
-          <h1 className="text-lg font-semibold text-gray-900">
-            Mutual NDA Creator
-          </h1>
-          <p className="text-xs text-gray-500 mt-0.5">
-            Common Paper Mutual Non-Disclosure Agreement Version 1.0
-          </p>
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <div>
+            <h1 className="text-lg font-semibold text-gray-900">
+              Prelegal Document Creator
+            </h1>
+            <p className="text-xs text-gray-500 mt-0.5">
+              {documentName ?? "Draft legal agreements from standard templates"}
+            </p>
+          </div>
+          {documentType && (
+            <button
+              type="button"
+              onClick={() => setDocumentType(null)}
+              className="text-sm text-gray-600 hover:text-gray-900 underline"
+            >
+              Change document type
+            </button>
+          )}
         </div>
       </header>
 
       <main className="max-w-7xl mx-auto p-6">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm no-print">
-            <AiChat formData={formData} onFormDataChange={setFormData} />
+        {!documentType ? (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
+              <CatalogPicker onSelect={selectDocument} />
+            </div>
+            <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
+              <AiChat
+                key="no-doc"
+                documentType={null}
+                documentName={null}
+                formData={formData}
+                onFormDataChange={setFormData}
+                onDocumentTypeChange={selectDocument}
+              />
+            </div>
           </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm no-print">
+              <AiChat
+                key={documentType}
+                documentType={documentType}
+                documentName={documentName}
+                formData={formData}
+                onFormDataChange={setFormData}
+                onDocumentTypeChange={selectDocument}
+              />
+            </div>
 
-          <div className="flex flex-col gap-3">
-            <div className="bg-white rounded-lg border border-gray-200 shadow-sm no-print sticky top-6">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
-                <span className="text-sm font-medium text-gray-700">
-                  Live Preview
-                </span>
-                <button
-                  onClick={handleDownload}
-                  disabled={downloading}
-                  className="inline-flex items-center gap-2 rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            <div className="flex flex-col gap-3">
+              <div className="bg-white rounded-lg border border-gray-200 shadow-sm no-print sticky top-6">
+                <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
+                  <span className="text-sm font-medium text-gray-700">
+                    Live Preview
+                  </span>
+                  <button
+                    onClick={handleDownload}
+                    disabled={downloading || !rendered}
+                    className="inline-flex items-center gap-2 rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  >
+                    {downloading ? "Generating..." : "Download PDF"}
+                  </button>
+                </div>
+                <div
+                  className="overflow-y-auto"
+                  style={{ maxHeight: "calc(100vh - 180px)" }}
                 >
-                  {downloading ? (
-                    <>
-                      <svg
-                        className="animate-spin h-4 w-4"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                      >
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        />
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8v8H4z"
-                        />
-                      </svg>
-                      Generating...
-                    </>
-                  ) : (
-                    <>
-                      <svg
-                        className="h-4 w-4"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                        />
-                      </svg>
-                      Download PDF
-                    </>
-                  )}
-                </button>
-              </div>
-              <div
-                className="overflow-y-auto"
-                style={{ maxHeight: "calc(100vh - 180px)" }}
-              >
-                <NdaPreview nda={nda} />
+                  {rendered && <DocumentPreview doc={rendered} />}
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        )}
       </main>
     </div>
   );

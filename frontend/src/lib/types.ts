@@ -1,48 +1,17 @@
-export interface PartyInfo {
-  companyName: string;
-  signatoryName: string;
-  title: string;
-  noticeAddress: string;
+export interface CatalogEntry {
+  slug: string;
+  name: string;
+  description: string;
 }
 
-export type MndaTermType = "expires" | "untilTerminated";
-export type ConfidentialityTermType = "years" | "perpetuity";
-
-export interface NdaFormData {
-  purpose: string;
-  effectiveDate: string;
-  mndaTermType: MndaTermType;
-  mndaTermYears: number;
-  confidentialityTermType: ConfidentialityTermType;
-  confidentialityTermYears: number;
-  governingLaw: string;
-  jurisdiction: string;
-  modifications: string;
-  parties: [PartyInfo, PartyInfo];
+export interface FieldDef {
+  key: string;
+  label: string;
+  group: string;
+  required: boolean;
 }
 
-export interface NdaSection {
-  n: number;
-  title: string;
-  body: string;
-}
-
-export interface NdaDocument {
-  effectiveDateFormatted: string;
-  mndaTermDescription: string;
-  confidentialityTermDescription: string;
-  coverFields: {
-    purpose: string;
-    effectiveDate: string;
-    mndaTerm: string;
-    termOfConfidentiality: string;
-    governingLaw: string;
-    jurisdiction: string;
-    modifications: string;
-  };
-  parties: [PartyInfo, PartyInfo];
-  standardTerms: NdaSection[];
-}
+export type FormData = Record<string, string>;
 
 export interface ChatMessage {
   role: "user" | "assistant";
@@ -51,12 +20,44 @@ export interface ChatMessage {
 
 export interface ChatRequest {
   messages: ChatMessage[];
-  form_data: NdaFormData;
+  document_type: string | null;
+  form_data: FormData;
 }
 
 export interface ChatResponse {
   reply: string;
-  form_data: NdaFormData;
+  document_type: string | null;
+  form_data: FormData;
   is_complete: boolean;
   missing_fields: string[];
+  suggested_document_type: string | null;
+}
+
+export interface RenderedRun {
+  text: string;
+  empty: boolean;
+  bold: boolean;
+}
+
+export interface RenderedBlock {
+  depth: number;
+  marker: string;
+  style: string;
+  runs: RenderedRun[];
+}
+
+export interface CoverField {
+  label: string;
+  value: string;
+}
+
+export interface RenderedCover {
+  groups: Record<string, CoverField[]>;
+  signatories: CoverField[];
+}
+
+export interface RenderedDoc {
+  title: string;
+  cover: RenderedCover;
+  sections: RenderedBlock[];
 }

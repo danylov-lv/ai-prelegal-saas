@@ -8,7 +8,7 @@ The available documents are covered in the catalog.json file in the project root
 
 @catalog.json
 
-The current implementation includes the V1 technical foundation plus the PL-5 Mutual NDA AI chat: a FastAPI + static frontend stack behind a fake login screen. The chat can use OpenRouter structured responses when `OPENROUTER_API_KEY` is set, and falls back to deterministic local extraction when the key is absent. Real authentication, document persistence, and the remaining document types are not yet implemented.
+The current implementation includes the V1 technical foundation, the PL-5 Mutual NDA AI chat, and the PL-6 generic multi-document engine: a FastAPI + static frontend stack behind a fake login screen. All document types in `catalog.json` are supported through a single template-driven engine. The chat can use OpenRouter structured responses when `OPENROUTER_API_KEY` is set, and falls back to a deterministic local field-by-field interview when the key is absent. Real authentication and document persistence are not yet implemented.
 
 ## Development process
 
@@ -79,6 +79,18 @@ The Mutual NDA creator now uses a freeform chat in place of the left-column form
 - **Frontend**: `src/components/AiChat.tsx` drives the chat UI; Enter sends, Shift+Enter inserts a newline.
 - **Configuration**: root `.env.example` documents OpenRouter settings.
 
+### PL-6 All document types (generic engine)
+
+The single hardcoded Mutual NDA path is replaced by a generic, template-driven engine that supports every standalone document in `catalog.json` (11 types; the Mutual NDA Cover Page is a sub-part and is skipped).
+
+- **Backend**:
+  - `app/documents.py` — the document registry. Loads `catalog.json` + `templates/*.md` once (cached), parses each template into a field schema (the `<span class="X_link">Token</span>` placeholders, deduped by label, grouped by class) and a normalized block list. Provides `evaluate()` (missing fields / completeness) and `render()` (substitute values into blocks, flag empty placeholders, build a cover + signature block).
+  - `POST /api/chat` — generic contract: `{messages, document_type, form_data}` in; `{reply, document_type, form_data, is_complete, missing_fields, suggested_document_type}` out. `form_data` is a flat `dict[str, str]` keyed by field key. Completeness is always recomputed server-side.
+  - `app/services/openrouter.py` — builds the system prompt and response schema per request. Two phases: selection (no type yet — detect the type, or suggest the closest supported doc for unsupported requests) and collection (extract field values for the chosen doc).
+  - `app/services/chat_fallback.py` — generic, document-agnostic field-by-field interview when no API key is set.
+  - `GET /api/catalog` — the supported documents; `POST /api/render` — the rendered document for preview/PDF.
+- **Frontend**: a catalog picker (`CatalogPicker.tsx`) plus chat-driven selection; `page.tsx` tracks `document_type` + generic `form_data` and remounts the chat on type switch. `DocumentPreview.tsx` (HTML) and `DocumentPdf.tsx` (react-pdf) both iterate the same rendered block structure returned by `/api/render`.
+
 ### Not yet implemented
 
-Real authentication (`users` table, sign up / sign in, password hashing), document persistence, and document types beyond the Mutual NDA.
+Real authentication (`users` table, sign up / sign in, password hashing) and document persistence.

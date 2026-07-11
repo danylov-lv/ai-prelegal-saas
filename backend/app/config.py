@@ -8,6 +8,11 @@ from pathlib import Path
 # backend/app/config.py -> backend/
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
+# Repository root holds the shared catalog and document templates.
+REPO_ROOT = Path(os.environ.get("REPO_ROOT", BACKEND_DIR.parent))
+TEMPLATES_DIR = Path(os.environ.get("TEMPLATES_DIR", REPO_ROOT / "templates"))
+CATALOG_PATH = Path(os.environ.get("CATALOG_PATH", REPO_ROOT / "catalog.json"))
+
 # Directory holding the statically exported frontend (Next.js `out/`).
 # In Docker the build copies the export here; locally it may not exist yet.
 STATIC_DIR = Path(os.environ.get("FRONTEND_DIST", BACKEND_DIR / "static"))

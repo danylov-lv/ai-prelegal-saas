@@ -1,16 +1,21 @@
-import type { NdaFormData } from "./types";
-import { buildNda } from "./nda-content";
+import type { RenderedDoc } from "./types";
 
-export async function downloadNdaPdf(data: NdaFormData): Promise<void> {
+export async function downloadDocumentPdf(
+  doc: RenderedDoc,
+  documentName: string
+): Promise<void> {
   const { pdf } = await import("@react-pdf/renderer");
-  const { NdaDocument } = await import("@/components/NdaDocument");
+  const { DocumentPdf } = await import("@/components/DocumentPdf");
 
-  const nda = buildNda(data);
-  const blob = await pdf(<NdaDocument nda={nda} />).toBlob();
+  const blob = await pdf(<DocumentPdf doc={doc} />).toBlob();
 
-  const p1 = data.parties[0].companyName.trim() || "Party1";
-  const p2 = data.parties[1].companyName.trim() || "Party2";
-  const filename = `Mutual-NDA-${p1}-${p2}.pdf`
+  const parties = doc.cover.signatories
+    .map((party) => party.value.trim())
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("-");
+  const base = [documentName, parties].filter(Boolean).join("-");
+  const filename = `${base || "document"}.pdf`
     .replace(/[^a-zA-Z0-9.-]/g, "-")
     .replace(/-+/g, "-");
 

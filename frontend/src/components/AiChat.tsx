@@ -2,17 +2,21 @@
 
 import { FormEvent, KeyboardEvent, useState } from "react";
 import { sendChatMessage } from "@/lib/chat-api";
-import type { ChatMessage, NdaFormData } from "@/lib/types";
-
-const initialMessage: ChatMessage = {
-  role: "assistant",
-  content:
-    "Tell me about the Mutual NDA you want to create. You can start with the party names, effective date, purpose, governing law, or any details you already know.",
-};
+import type { ChatMessage, FormData } from "@/lib/types";
 
 interface Props {
-  formData: NdaFormData;
-  onFormDataChange: (data: NdaFormData) => void;
+  documentType: string | null;
+  documentName: string | null;
+  formData: FormData;
+  onFormDataChange: (data: FormData) => void;
+  onDocumentTypeChange: (slug: string) => void;
+}
+
+function initialMessageFor(documentName: string | null): ChatMessage {
+  const content = documentName
+    ? `Let's create your ${documentName}. Tell me the details you already know, and I'll fill in the document as we go.`
+    : "Which legal document would you like to create? Describe what you need in plain English and I'll find the closest supported document.";
+  return { role: "assistant", content };
 }
 
 function MessageBubble({ message }: { message: ChatMessage }) {
@@ -22,7 +26,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
       <div
         className={`max-w-[85%] rounded-lg px-4 py-3 text-sm leading-relaxed ${
           isUser
-            ? "bg-[#209dd7] text-white"
+            ? "bg-blue-600 text-white"
             : "bg-gray-100 text-gray-800 border border-gray-200"
         }`}
       >
@@ -32,11 +36,20 @@ function MessageBubble({ message }: { message: ChatMessage }) {
   );
 }
 
-export default function AiChat({ formData, onFormDataChange }: Props) {
-  const [messages, setMessages] = useState<ChatMessage[]>([initialMessage]);
+export default function AiChat({
+  documentType,
+  documentName,
+  formData,
+  onFormDataChange,
+  onDocumentTypeChange,
+}: Props) {
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    initialMessageFor(documentName),
+  ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [suggestion, setSuggestion] = useState<string | null>(null);
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key !== "Enter" || event.shiftKey) {
@@ -61,12 +74,20 @@ export default function AiChat({ formData, onFormDataChange }: Props) {
     setLoading(true);
 
     try {
-      const response = await sendChatMessage(nextMessages, formData);
+      const response = await sendChatMessage(
+        nextMessages,
+        documentType,
+        formData
+      );
       onFormDataChange(response.form_data);
+      setSuggestion(response.suggested_document_type);
       setMessages([
         ...nextMessages,
         { role: "assistant", content: response.reply },
       ]);
+      if (response.document_type && response.document_type !== documentType) {
+        onDocumentTypeChange(response.document_type);
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : "Chat failed.";
       setError(message);
@@ -75,7 +96,7 @@ export default function AiChat({ formData, onFormDataChange }: Props) {
         {
           role: "assistant",
           content:
-            "I could not update the NDA right now. Please try again in a moment.",
+            "I could not update the document right now. Please try again in a moment.",
         },
       ]);
     } finally {
@@ -90,8 +111,8 @@ export default function AiChat({ formData, onFormDataChange }: Props) {
           AI Chat
         </h2>
         <p className="text-sm text-gray-500 mt-1">
-          Describe the agreement in plain English. The preview updates as the chat
-          fills in Mutual NDA fields.
+          Describe the agreement in plain English. The preview updates as the
+          chat fills in the document fields.
         </p>
       </div>
 
@@ -105,6 +126,16 @@ export default function AiChat({ formData, onFormDataChange }: Props) {
           </div>
         )}
       </div>
+
+      {suggestion && !documentType && (
+        <button
+          type="button"
+          onClick={() => onDocumentTypeChange(suggestion)}
+          className="rounded border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 hover:border-gray-400"
+        >
+          Use the suggested document instead
+        </button>
+      )}
 
       {error && (
         <p className="rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -121,7 +152,7 @@ export default function AiChat({ formData, onFormDataChange }: Props) {
           value={input}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Tell me the party names, effective date, purpose, or governing law..."
+          placeholder="Describe the document you need, or answer the assistant's questions..."
           className="min-h-20 flex-1 resize-none rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2"
           style={{ "--tw-ring-color": "#209dd7" } as React.CSSProperties}
           disabled={loading}

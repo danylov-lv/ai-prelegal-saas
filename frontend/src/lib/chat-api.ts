@@ -1,13 +1,18 @@
-import type { ChatMessage, ChatResponse, NdaFormData } from "./types";
+import type { ChatMessage, ChatResponse, FormData } from "./types";
 
 export async function sendChatMessage(
   messages: ChatMessage[],
-  formData: NdaFormData
+  documentType: string | null,
+  formData: FormData
 ): Promise<ChatResponse> {
   const response = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages, form_data: formData }),
+    body: JSON.stringify({
+      messages,
+      document_type: documentType,
+      form_data: formData,
+    }),
   });
 
   if (!response.ok) {

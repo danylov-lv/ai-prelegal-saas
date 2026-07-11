@@ -8,7 +8,7 @@ The available documents are covered in the catalog.json file in the project root
 
 @catalog.json
 
-The current implementation is the V1 technical foundation (see Implementation status below): the Mutual NDA creator running on a FastAPI + static frontend stack behind a fake login screen. AI chat, real authentication, document persistence, and the remaining document types are not yet implemented.
+The current implementation includes the V1 technical foundation plus the PL-5 Mutual NDA AI chat: a FastAPI + static frontend stack behind a fake login screen. The chat can use OpenRouter structured responses when `OPENROUTER_API_KEY` is set, and falls back to deterministic local extraction when the key is absent. Real authentication, document persistence, and the remaining document types are not yet implemented.
 
 ## Development process
 
@@ -69,6 +69,16 @@ The technical foundation is in place. Product features are unchanged apart from 
   - `src/app/page.tsx` — auth guard; Mutual NDA creator otherwise unchanged
 - **Packaging**: multi-stage `Dockerfile` (Node static export -> Python/uv backend), single container on `:8000`; `scripts/` start/stop for macOS, Linux, Windows.
 
+### PL-5 Mutual NDA AI chat
+
+The Mutual NDA creator now uses a freeform chat in place of the left-column form. The chat updates the existing `NdaFormData` model so live preview and PDF export continue to use the same rendering pipeline.
+
+- **Backend**: `POST /api/chat` accepts chat history and current `form_data`, then returns an assistant reply, updated `form_data`, completion status, and missing fields.
+  - Uses OpenRouter structured responses with model `openrouter/openai/gpt-oss-120b` when `OPENROUTER_API_KEY` is set.
+  - Uses deterministic local fallback when `OPENROUTER_API_KEY` is absent; see `docs/ai-chat-fallback.md`.
+- **Frontend**: `src/components/AiChat.tsx` drives the chat UI; Enter sends, Shift+Enter inserts a newline.
+- **Configuration**: root `.env.example` documents OpenRouter settings.
+
 ### Not yet implemented
 
-AI chat, real authentication (`users` table, sign up / sign in, password hashing), document persistence, and document types beyond the Mutual NDA.
+Real authentication (`users` table, sign up / sign in, password hashing), document persistence, and document types beyond the Mutual NDA.

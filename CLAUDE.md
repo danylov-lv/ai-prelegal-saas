@@ -8,7 +8,7 @@ The available documents are covered in the catalog.json file in the project root
 
 @catalog.json
 
-The current implementation supports all 11 document types via AI chat with full user authentication and document persistence.
+The current implementation is the V1 technical foundation (see Implementation status below): the Mutual NDA creator running on a FastAPI + static frontend stack behind a fake login screen. AI chat, real authentication, document persistence, and the remaining document types are not yet implemented.
 
 ## Development process
 
@@ -25,7 +25,7 @@ The entire project should be packaged into a Docker container.
 The backend should be in backend/ and be a uv project, using FastAPI.  
 The frontend should be in frontend/  
 The database should use SQLLite and be created from scratch each time the Docker container is brought up, allowing for a users table with sign up and sign in.  
-Consider statically building the frontend and serving it via FastAPI, if that will work.  
+The frontend is statically built (Next.js `output: "export"`) and served via FastAPI from a single container (confirmed working).  
 There should be scripts in scripts/ for:
 
 ```bash
@@ -51,3 +51,24 @@ Backend available at http://localhost:8000
 - Purple Secondary: `#753991` (submit buttons)
 - Dark Navy: `#032147` (headings)
 - Gray Text: `#888888`
+
+## Implementation status
+
+### V1 foundation (PL-4)
+
+The technical foundation is in place. Product features are unchanged apart from an auth guard.
+
+- **Backend** (`backend/`, uv + FastAPI): `GET /api/health`; serves the static frontend export; recreates the temporary SQLite database on startup via a lifespan handler.
+  - `app/main.py` — app entry point, API route, static file mount
+  - `app/database.py` — temporary SQLite, recreated from scratch on each start; no application tables yet (extension point for the future `users` table and real auth)
+  - `app/config.py` — filesystem paths and settings
+  - `tests/` — health endpoint and database recreation (pytest)
+- **Frontend** (`frontend/`): static export; fake login at `/login` (accepts any input, no verification) with a client-side auth guard on `/`.
+  - `src/lib/auth.ts` — localStorage-based fake auth state (extension point for real auth)
+  - `src/app/login/page.tsx` — login screen
+  - `src/app/page.tsx` — auth guard; Mutual NDA creator otherwise unchanged
+- **Packaging**: multi-stage `Dockerfile` (Node static export -> Python/uv backend), single container on `:8000`; `scripts/` start/stop for macOS, Linux, Windows.
+
+### Not yet implemented
+
+AI chat, real authentication (`users` table, sign up / sign in, password hashing), document persistence, and document types beyond the Mutual NDA.

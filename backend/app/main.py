@@ -1,0 +1,39 @@
+"""FastAPI application entry point.
+
+Serves the JSON API under `/api` and the statically exported Next.js frontend
+for every other path. A single container runs this app on port 8000.
+"""
+
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from .config import STATIC_DIR
+from .database import init_database
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Recreate the temporary database on every start.
+    init_database()
+    yield
+
+
+app = FastAPI(title="Prelegal", version="0.1.0", lifespan=lifespan)
+
+
+@app.get("/api/health")
+def health() -> JSONResponse:
+    """Liveness check."""
+    return JSONResponse({"status": "ok"})
+
+
+# Serve the statically exported frontend. `html=True` resolves directory paths
+# to their index.html, so client-side routes such as /login are served
+# correctly. Mounted last so it does not shadow the /api routes above.
+if STATIC_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")

@@ -39,6 +39,15 @@ const styles = StyleSheet.create({
   block: { marginBottom: 4 },
   header: { fontFamily: "Helvetica-Bold" },
   empty: { color: "#888888", fontFamily: "Helvetica-Oblique" },
+  attribution: {
+    marginTop: 16,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: "#cccccc",
+    fontSize: 8,
+    color: "#888888",
+    textAlign: "center",
+  },
 });
 
 function BlockView({ block }: { block: RenderedBlock }) {
@@ -67,7 +76,7 @@ function BlockView({ block }: { block: RenderedBlock }) {
 }
 
 export function DocumentPdf({ doc }: { doc: RenderedDoc }) {
-  const { title, cover, sections } = doc;
+  const { title, cover, sections, attribution } = doc;
   return (
     <Document>
       <Page size="A4" style={styles.page}>
@@ -102,6 +111,10 @@ export function DocumentPdf({ doc }: { doc: RenderedDoc }) {
             <BlockView key={idx} block={block} />
           ))}
         </View>
+
+        {attribution ? (
+          <Text style={styles.attribution}>{attribution}</Text>
+        ) : null}
       </Page>
     </Document>
   );

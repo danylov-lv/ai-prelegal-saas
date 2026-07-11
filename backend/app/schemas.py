@@ -78,3 +78,4 @@ class RenderedDoc(BaseModel):
     title: str
     cover: RenderedCover
     sections: list[RenderedBlock]
+    attribution: str = ""

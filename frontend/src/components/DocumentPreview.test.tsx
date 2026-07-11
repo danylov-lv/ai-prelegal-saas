@@ -36,6 +36,7 @@ const doc: RenderedDoc = {
       ],
     },
   ],
+  attribution: "Based on a Common Paper standard agreement, free to use under CC BY 4.0.",
 };
 
 describe("DocumentPreview", () => {
@@ -53,5 +54,10 @@ describe("DocumentPreview", () => {
   it("renders section markers and headers", () => {
     render(<DocumentPreview doc={doc} />);
     expect(screen.getByText("AI Services")).toBeInTheDocument();
+  });
+
+  it("shows the CC BY 4.0 attribution footer", () => {
+    render(<DocumentPreview doc={doc} />);
+    expect(screen.getByText(/CC BY 4.0/i)).toBeInTheDocument();
   });
 });

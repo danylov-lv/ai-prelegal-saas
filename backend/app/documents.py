@@ -35,6 +35,13 @@ ROLE_LABELS = {
 # Catalog entries that are sub-parts of another document, not standalone docs.
 SKIP_FILENAMES = {"mutual-nda-coverpage.md"}
 
+# All templates are Common Paper standard agreements, free to use under CC BY 4.0
+# (see templates/LICENSE-CC-BY-4.0.txt). Shown as a footer on every document.
+ATTRIBUTION = (
+    "Based on a Common Paper standard agreement, free to use under CC BY 4.0 "
+    "(https://creativecommons.org/licenses/by/4.0/)."
+)
+
 # Extra fields not derivable from a template's spans. The Mutual NDA standard
 # terms reference cover-page values via spans but do not name the parties, so
 # add two party fields to keep its signature block meaningful.
@@ -225,6 +232,7 @@ class Registry:
             "title": doc.title,
             "cover": _build_cover(doc, form_data),
             "sections": sections,
+            "attribution": ATTRIBUTION,
         }
 
 

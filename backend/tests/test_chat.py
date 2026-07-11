@@ -44,6 +44,7 @@ def test_render_substitutes_and_flags_empty():
     assert response.status_code == 200
     data = response.json()
     assert data["title"] == "AI Addendum"
+    assert "CC BY 4.0" in data["attribution"]
     runs = [run for section in data["sections"] for run in section["runs"]]
     assert any(r["text"] == "Acme Corp" and not r["empty"] for r in runs)
     assert any(r["empty"] for r in runs)

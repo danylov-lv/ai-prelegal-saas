@@ -31,7 +31,7 @@ function Block({ block }: { block: RenderedBlock }) {
 }
 
 export default function DocumentPreview({ doc }: Props) {
-  const { title, cover, sections } = doc;
+  const { title, cover, sections, attribution } = doc;
 
   return (
     <div className="bg-white text-gray-900 p-8 font-sans text-sm leading-relaxed max-w-3xl mx-auto">
@@ -70,6 +70,12 @@ export default function DocumentPreview({ doc }: Props) {
           <Block key={idx} block={block} />
         ))}
       </div>
+
+      {attribution && (
+        <p className="text-xs text-gray-500 text-center mt-6 border-t border-gray-200 pt-4">
+          {attribution}
+        </p>
+      )}
     </div>
   );
 }

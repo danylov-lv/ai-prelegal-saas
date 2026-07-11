@@ -60,4 +60,5 @@ export interface RenderedDoc {
   title: string;
   cover: RenderedCover;
   sections: RenderedBlock[];
+  attribution: string;
 }

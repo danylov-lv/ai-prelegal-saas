@@ -17,6 +17,9 @@ COPY backend/ ./
 RUN uv sync --no-dev
 # Place the static export where the app serves it from (config.py STATIC_DIR).
 COPY --from=frontend /frontend/out ./static
+# Document registry sources (config.py REPO_ROOT = /app): catalog + templates.
+COPY catalog.json /app/catalog.json
+COPY templates/ /app/templates/
 
 ENV PATH="/app/backend/.venv/bin:$PATH"
 EXPOSE 8000

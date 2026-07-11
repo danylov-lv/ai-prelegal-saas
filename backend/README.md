@@ -9,10 +9,18 @@ frontend. Managed with [uv](https://docs.astral.sh/uv/).
 backend/
 ├── app/
 │   ├── main.py       # FastAPI app, API routes, static file serving
+│   ├── chat.py       # /api/chat, /api/catalog, /api/render routes
+│   ├── documents.py  # Document registry: parse catalog + templates
+│   ├── schemas.py    # Request/response models
+│   ├── services/     # openrouter (LLM) + chat_fallback (offline)
 │   ├── database.py   # Temporary SQLite, recreated on every start
 │   └── config.py     # Paths and settings
 └── tests/            # pytest
 ```
+
+The document registry (`documents.py`) reads `catalog.json` and `templates/*.md`
+from the repository root once at startup and turns each template into a field
+schema plus a normalized block structure used for chat, preview, and PDF.
 
 ## Local development
 

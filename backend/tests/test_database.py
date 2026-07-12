@@ -19,5 +19,5 @@ def test_init_database_creates_fresh_file(tmp_path, monkeypatch):
     finally:
         connection.close()
 
-    # No application tables yet.
-    assert tables == []
+    names = {row["name"] for row in tables}
+    assert {"users", "sessions", "documents"} <= names

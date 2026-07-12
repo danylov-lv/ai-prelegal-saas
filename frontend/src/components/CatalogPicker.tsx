@@ -24,7 +24,7 @@ export default function CatalogPicker({ onSelect }: Props) {
 
   return (
     <section>
-      <h2 className="text-lg font-semibold" style={{ color: "#032147" }}>
+      <h2 className="text-lg font-semibold text-brand-navy">
         Choose a document to create
       </h2>
       <p className="text-sm text-gray-500 mt-1">

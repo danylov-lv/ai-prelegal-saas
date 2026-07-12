@@ -101,6 +101,13 @@ def test_render_reconstructs_possessive():
     assert any(r["text"] == "Globex's" for r in all_runs)
 
 
+def test_render_includes_disclaimer():
+    registry = get_registry()
+    rendered = registry.render("ai-addendum", {})
+    assert rendered["disclaimer"]
+    assert "draft" in rendered["disclaimer"].lower()
+
+
 def test_render_unknown_document_raises():
     registry = get_registry()
     try:

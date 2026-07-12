@@ -79,3 +79,47 @@ class RenderedDoc(BaseModel):
     cover: RenderedCover
     sections: list[RenderedBlock]
     attribution: str = ""
+    disclaimer: str = ""
+
+
+class SignupRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=8, max_length=128)
+
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class UserOut(BaseModel):
+    id: int
+    email: str
+
+
+class AuthResponse(BaseModel):
+    token: str
+    user: UserOut
+
+
+class SaveDocumentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    document_type: str = Field(min_length=1, max_length=128)
+    title: str = Field(min_length=1, max_length=200)
+    form_data: dict[str, str] = Field(default_factory=dict)
+
+
+class SavedDocumentSummary(BaseModel):
+    id: int
+    title: str
+    document_type: str
+    created_at: int
+
+
+class SavedDocumentDetail(SavedDocumentSummary):
+    form_data: dict[str, str]

@@ -42,6 +42,15 @@ ATTRIBUTION = (
     "(https://creativecommons.org/licenses/by/4.0/)."
 )
 
+# Shown prominently in the preview and the exported PDF so every generated
+# document is clearly marked as a draft pending legal review.
+DISCLAIMER = (
+    "DRAFT - This document was generated from a standard template and is "
+    "provided for informational purposes only. It is a draft and must be "
+    "reviewed by a qualified legal professional before use. It does not "
+    "constitute legal advice."
+)
+
 # Extra fields not derivable from a template's spans. The Mutual NDA standard
 # terms reference cover-page values via spans but do not name the parties, so
 # add two party fields to keep its signature block meaningful.
@@ -233,6 +242,7 @@ class Registry:
             "cover": _build_cover(doc, form_data),
             "sections": sections,
             "attribution": ATTRIBUTION,
+            "disclaimer": DISCLAIMER,
         }
 
 

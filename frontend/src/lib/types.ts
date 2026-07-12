@@ -61,4 +61,26 @@ export interface RenderedDoc {
   cover: RenderedCover;
   sections: RenderedBlock[];
   attribution: string;
+  disclaimer: string;
+}
+
+export interface UserOut {
+  id: number;
+  email: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: UserOut;
+}
+
+export interface SavedDocumentSummary {
+  id: number;
+  title: string;
+  document_type: string;
+  created_at: number;
+}
+
+export interface SavedDocumentDetail extends SavedDocumentSummary {
+  form_data: FormData;
 }

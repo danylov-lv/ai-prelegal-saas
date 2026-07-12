@@ -12,9 +12,11 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from .auth_routes import router as auth_router
 from .chat import router as chat_router
 from .config import STATIC_DIR
 from .database import init_database
+from .documents_routes import router as documents_router
 
 
 @asynccontextmanager
@@ -26,6 +28,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Prelegal", version="0.1.0", lifespan=lifespan)
 app.include_router(chat_router)
+app.include_router(auth_router)
+app.include_router(documents_router)
 
 
 @app.get("/api/health")

@@ -26,7 +26,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
       <div
         className={`max-w-[85%] rounded-lg px-4 py-3 text-sm leading-relaxed ${
           isUser
-            ? "bg-blue-600 text-white"
+            ? "bg-brand-blue text-white"
             : "bg-gray-100 text-gray-800 border border-gray-200"
         }`}
       >
@@ -146,9 +146,7 @@ export default function AiChat({
   return (
     <section className="flex flex-col gap-4 h-full min-h-[560px]">
       <div>
-        <h2 className="text-lg font-semibold" style={{ color: "#032147" }}>
-          AI Chat
-        </h2>
+        <h2 className="text-lg font-semibold text-brand-navy">AI Chat</h2>
         <p className="text-sm text-gray-500 mt-1">
           Describe the agreement in plain English. The preview updates as the
           chat fills in the document fields.
@@ -194,15 +192,13 @@ export default function AiChat({
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="Describe the document you need, or answer the assistant's questions..."
-          className="flex-1 resize-none rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2"
-          style={{ "--tw-ring-color": "#209dd7" } as React.CSSProperties}
+          className="flex-1 resize-none rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
           disabled={loading}
         />
         <button
           type="submit"
           disabled={loading || !input.trim()}
-          className="self-end rounded-md px-4 py-2 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-          style={{ backgroundColor: "#753991" }}
+          className="self-end rounded-md bg-brand-purple px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Send
         </button>

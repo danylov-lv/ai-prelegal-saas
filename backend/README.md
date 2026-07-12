@@ -8,14 +8,18 @@ frontend. Managed with [uv](https://docs.astral.sh/uv/).
 ```
 backend/
 ├── app/
-│   ├── main.py       # FastAPI app, API routes, static file serving
-│   ├── chat.py       # /api/chat, /api/catalog, /api/render routes
-│   ├── documents.py  # Document registry: parse catalog + templates
-│   ├── schemas.py    # Request/response models
-│   ├── services/     # openrouter (LLM) + chat_fallback (offline)
-│   ├── database.py   # Temporary SQLite, recreated on every start
-│   └── config.py     # Paths and settings
-└── tests/            # pytest
+│   ├── main.py              # FastAPI app, API routes, static file serving
+│   ├── chat.py              # /api/chat, /api/catalog, /api/render routes
+│   ├── auth.py              # Password hashing + session/token helpers
+│   ├── auth_routes.py       # /api/auth/signup, /login, /logout, /me
+│   ├── documents.py         # Document registry: parse catalog + templates
+│   ├── documents_store.py   # CRUD for per-user saved documents
+│   ├── documents_routes.py  # /api/documents save/list/get
+│   ├── schemas.py           # Request/response models
+│   ├── services/            # openrouter (LLM) + chat_fallback (offline)
+│   ├── database.py          # Temporary SQLite, recreated on every start
+│   └── config.py            # Paths and settings
+└── tests/                   # pytest
 ```
 
 The document registry (`documents.py`) reads `catalog.json` and `templates/*.md`
@@ -49,6 +53,11 @@ uv run pytest
 ## Notes
 
 - The SQLite database is deleted and recreated on every application start, so
-  each run begins with a clean database. There are no application tables yet;
-  `database.py` is the extension point for future features such as a `users`
-  table with real authentication.
+  each run begins with a clean database. `database.py` creates the `users`,
+  `sessions`, and `documents` tables on startup.
+- Authentication uses the standard library only: passwords are hashed with
+  `hashlib.pbkdf2_hmac` (per-user salt, constant-time compare) and sessions are
+  opaque bearer tokens (`secrets.token_urlsafe`) stored in the `sessions`
+  table. No JWT/secret env var is required.
+- Saved documents persist `document_type` + `title` + `form_data` (JSON) and are
+  re-rendered via the registry on read; the rendered output is never stored.

@@ -39,6 +39,15 @@ const styles = StyleSheet.create({
   block: { marginBottom: 4 },
   header: { fontFamily: "Helvetica-Bold" },
   empty: { color: "#888888", fontFamily: "Helvetica-Oblique" },
+  disclaimer: {
+    marginBottom: 12,
+    padding: 6,
+    borderWidth: 1,
+    borderColor: "#ecad0a",
+    backgroundColor: "#fdf6e3",
+    fontSize: 8,
+    color: "#333333",
+  },
   attribution: {
     marginTop: 16,
     paddingTop: 8,
@@ -76,11 +85,15 @@ function BlockView({ block }: { block: RenderedBlock }) {
 }
 
 export function DocumentPdf({ doc }: { doc: RenderedDoc }) {
-  const { title, cover, sections, attribution } = doc;
+  const { title, cover, sections, attribution, disclaimer } = doc;
   return (
     <Document>
       <Page size="A4" style={styles.page}>
         <Text style={styles.title}>{title}</Text>
+
+        {disclaimer ? (
+          <Text style={styles.disclaimer}>{disclaimer}</Text>
+        ) : null}
 
         {Object.entries(cover.groups).map(([group, fields]) => (
           <View key={group} style={{ marginBottom: 8 }}>

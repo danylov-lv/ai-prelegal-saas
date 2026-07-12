@@ -37,6 +37,7 @@ const doc: RenderedDoc = {
     },
   ],
   attribution: "Based on a Common Paper standard agreement, free to use under CC BY 4.0.",
+  disclaimer: "DRAFT - This document is a draft and must be reviewed by a qualified legal professional before use.",
 };
 
 describe("DocumentPreview", () => {
@@ -59,5 +60,10 @@ describe("DocumentPreview", () => {
   it("shows the CC BY 4.0 attribution footer", () => {
     render(<DocumentPreview doc={doc} />);
     expect(screen.getByText(/CC BY 4.0/i)).toBeInTheDocument();
+  });
+
+  it("shows the draft legal disclaimer", () => {
+    render(<DocumentPreview doc={doc} />);
+    expect(screen.getByText(/must be reviewed by a qualified legal professional/i)).toBeInTheDocument();
   });
 });

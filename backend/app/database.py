@@ -16,10 +16,37 @@ from .config import DATABASE_PATH
 def _create_schema(connection: sqlite3.Connection) -> None:
     """Create the initial schema.
 
-    Intentionally empty for now. Future features will add their tables here
-    (for example a `users` table once real authentication is implemented).
+    Holds the tables for real authentication (`users`, `sessions`) and
+    per-user document history (`documents`). The database is recreated on
+    every start, so this runs fresh each time the application boots.
     """
-    # No tables yet. Extension point for V1 features.
+    connection.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            email TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            salt TEXT NOT NULL,
+            iterations INTEGER NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS sessions (
+            token TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            created_at INTEGER NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS documents (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            document_type TEXT NOT NULL,
+            title TEXT NOT NULL,
+            form_data TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+        """
+    )
     connection.commit()
 
 
@@ -39,4 +66,5 @@ def get_connection() -> sqlite3.Connection:
     """Open a connection to the SQLite database."""
     connection = sqlite3.connect(DATABASE_PATH)
     connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
     return connection

@@ -31,11 +31,17 @@ function Block({ block }: { block: RenderedBlock }) {
 }
 
 export default function DocumentPreview({ doc }: Props) {
-  const { title, cover, sections, attribution } = doc;
+  const { title, cover, sections, attribution, disclaimer } = doc;
 
   return (
     <div className="bg-white text-gray-900 p-8 font-sans text-sm leading-relaxed max-w-3xl mx-auto">
       <h1 className="text-xl font-bold text-center mb-6">{title}</h1>
+
+      {disclaimer && (
+        <p className="mb-4 rounded border border-brand-yellow bg-yellow-50 px-3 py-2 text-xs text-gray-700">
+          {disclaimer}
+        </p>
+      )}
 
       {Object.entries(cover.groups).map(([group, fields]) => (
         <div key={group} className="mb-4">

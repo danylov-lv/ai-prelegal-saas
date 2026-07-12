@@ -1,3 +1,4 @@
+import { apiFetch } from "./api";
 import type { ChatMessage, ChatResponse, FormData } from "./types";
 
 // The backend only needs recent context (the fallback reads the last user
@@ -10,7 +11,7 @@ export async function sendChatMessage(
   documentType: string | null,
   formData: FormData
 ): Promise<ChatResponse> {
-  const response = await fetch("/api/chat", {
+  const response = await apiFetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

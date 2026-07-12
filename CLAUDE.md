@@ -8,7 +8,7 @@ The available documents are covered in the catalog.json file in the project root
 
 @catalog.json
 
-The current implementation includes the V1 technical foundation, the PL-5 Mutual NDA AI chat, and the PL-6 generic multi-document engine: a FastAPI + static frontend stack behind a fake login screen. All document types in `catalog.json` are supported through a single template-driven engine. The chat can use OpenRouter structured responses when `OPENROUTER_API_KEY` is set, and falls back to a deterministic local field-by-field interview when the key is absent. Real authentication and document persistence are not yet implemented.
+The current implementation includes the V1 technical foundation, the PL-5 Mutual NDA AI chat, the PL-6 generic multi-document engine, and the PL-7 multi-user auth + document history: a FastAPI + static frontend stack behind a real sign in / sign up screen. All document types in `catalog.json` are supported through a single template-driven engine. The chat can use OpenRouter structured responses when `OPENROUTER_API_KEY` is set, and falls back to a deterministic local field-by-field interview when the key is absent. Users register, sign in, save the documents they generate, and revisit them from a My Documents page. Every rendered document carries a draft legal disclaimer.
 
 ## Development process
 
@@ -91,6 +91,19 @@ The single hardcoded Mutual NDA path is replaced by a generic, template-driven e
   - `GET /api/catalog` — the supported documents; `POST /api/render` — the rendered document for preview/PDF.
 - **Frontend**: a catalog picker (`CatalogPicker.tsx`) plus chat-driven selection; `page.tsx` tracks `document_type` + generic `form_data` and remounts the chat on type switch. `DocumentPreview.tsx` (HTML) and `DocumentPdf.tsx` (react-pdf) both iterate the same rendered block structure returned by `/api/render`.
 
-### Not yet implemented
+### PL-7 Multiple users & final polish
 
-Real authentication (`users` table, sign up / sign in, password hashing) and document persistence.
+Real authentication, per-user document history, professional polish, and a draft legal disclaimer. No new backend dependencies (standard library only).
+
+- **Backend**:
+  - `app/database.py` — `_create_schema` creates `users`, `sessions`, and `documents` tables on startup (still recreated from scratch each run).
+  - `app/auth.py` — password hashing via `hashlib.pbkdf2_hmac` (per-user salt, constant-time compare), opaque bearer tokens via `secrets.token_urlsafe`, and a `get_current_user` dependency that resolves the `Authorization: Bearer` header to a user (401 otherwise).
+  - `app/auth_routes.py` — `POST /api/auth/signup` (409 on duplicate), `POST /api/auth/login` (401 on bad credentials), `POST /api/auth/logout`, `GET /api/auth/me`.
+  - `app/documents_store.py` + `app/documents_routes.py` — `POST /api/documents` (save), `GET /api/documents` (list summaries), `GET /api/documents/{id}` (detail, ownership-checked → 404). Saved docs persist `document_type` + `title` + `form_data`; the rendered output is re-created via the registry on read.
+  - `app/documents.py` — `render()` now returns a `disclaimer` marking every document as a draft subject to legal review.
+- **Frontend**:
+  - Real auth: `src/lib/auth.ts` stores the bearer token; `src/lib/api.ts` (`apiFetch`) injects it and redirects to `/login` on 401; `src/lib/auth-api.ts` and `src/lib/documents-api.ts` wrap the endpoints.
+  - Pages: reworked `login/page.tsx`, new `signup/page.tsx`, new `documents/page.tsx` (My Documents list + inline read-only detail with Download PDF). A saved-doc detail is rendered inline via component state — no dynamic `[id]` route, which keeps `output: "export"` working.
+  - Shared `components/AppHeader.tsx` (Create / My Documents / Sign out). A Save button on the creator persists the current document.
+  - Polish: brand colors promoted to Tailwind v4 `@theme` tokens in `globals.css` (`brand-navy/blue/purple/yellow/gray`) and used consistently.
+  - Disclaimer shown in `DocumentPreview.tsx` and `DocumentPdf.tsx` (so it travels with the PDF) plus a persistent UI note near the preview.

@@ -33,14 +33,13 @@ describe("sendChatMessage", () => {
       { "coverpage.customer": "Acme" }
     );
 
-    expect(fetchMock).toHaveBeenCalledWith("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [{ role: "user", content: "Hello" }],
-        document_type: "ai-addendum",
-        form_data: { "coverpage.customer": "Acme" },
-      }),
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/chat");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toEqual({
+      messages: [{ role: "user", content: "Hello" }],
+      document_type: "ai-addendum",
+      form_data: { "coverpage.customer": "Acme" },
     });
     expect(result).toEqual(responseBody);
   });
